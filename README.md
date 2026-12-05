@@ -1,199 +1,448 @@
-# VNI Risk — VN-Index Volatility & Risk Dashboard
+# VNI_Risk --- VN-Index Volatility & Risk Analytics
 
-Ứng dụng Python + Streamlit được dựng từ artifacts của notebook `KLTN_PHMT.ipynb` và source project VN-Index đã cung cấp.
+Ứng dụng phân tích biến động (volatility) và quản trị rủi ro cho
+VN-Index, xây dựng bằng **Python + Streamlit**. Ứng dụng sử dụng dữ liệu
+OHLCV, các mô hình kinh tế lượng và Deep Learning đã được huấn luyện,
+các artifacts nghiên cứu đã lưu, cùng trợ lý nghiên cứu ở hai chế độ
+Offline và AI Beta.
 
-## 1. Project làm gì?
+> **Phạm vi:** ứng dụng thực hiện inference từ model artifacts có sẵn;
+> không huấn luyện lại mô hình khi khởi chạy hoặc cập nhật dữ liệu. Kết
+> quả là công cụ nghiên cứu/tham khảo, không phải khuyến nghị đầu tư.
 
-- Hiển thị dữ liệu VN-Index và biểu đồ OHLCV.
-- Đọc 8 mô hình: GARCH, APARCH, FIAPARCH, LSTM, GRU, GRU-APARCH, GRU-GARCH, GRU-FIAPARCH.
-- Dự báo daily sigma T+1 bằng các artifacts đã huấn luyện.
-- Hiển thị lịch sử dự báo trên tập Test và kết quả MSE/MAE, VaR backtesting, Diebold-Mariano.
-- Cập nhật phiên VN-Index mới qua VNDirect DChart API; kiểm tra dữ liệu trùng/overlap trước khi lưu.
+## Mục lục
 
-**Không huấn luyện lại model khi chạy app hoặc cập nhật giá.** Ứng dụng chỉ inference bằng model và scaler đã lưu.
+-   [Tính năng](#tính-năng)
+-   [Các trang trong ứng dụng](#các-trang-trong-ứng-dụng)
+-   [Kiến trúc project](#kiến-trúc-project)
+-   [Mô hình và artifacts](#mô-hình-và-artifacts)
+-   [Yêu cầu môi trường](#yêu-cầu-môi-trường)
+-   [Cài đặt và chạy local trên
+    Windows](#cài-đặt-và-chạy-local-trên-windows)
+-   [Cấu hình AI Assistant](#cấu-hình-ai-assistant)
+-   [Triển khai Streamlit Community
+    Cloud](#triển-khai-streamlit-community-cloud)
+-   [Cập nhật dữ liệu VN-Index](#cập-nhật-dữ-liệu-vn-index)
+-   [Kiểm thử](#kiểm-thử)
+-   [Quy trình cập nhật website](#quy-trình-cập-nhật-website)
+-   [Lưu ý bảo mật và giới hạn](#lưu-ý-bảo-mật-và-giới-hạn)
 
-## 2. Yêu cầu
+## Tính năng
 
-Bộ dữ liệu trong bản project được đóng gói có dữ liệu gốc đến 31/12/2025 và file cập nhật đi kèm đến 27/11/2026. Đây là dữ liệu có sẵn trong ZIP nguồn, không phải kết quả gọi API live trong lúc tạo project.
+-   Hiển thị dữ liệu VN-Index và các chuỗi OHLCV/đặc trưng thị trường.
+-   So sánh dự báo daily volatility (sigma) T+1 từ 8 mô hình.
+-   Hiển thị dự báo lịch sử trên tập Test và kết quả đánh giá mô hình.
+-   Trình bày kết quả kiểm định Diebold--Mariano (DM) và backtesting VaR
+    từ artifacts.
+-   Tính toán và hiển thị VaR theo các mức tin cậy được hỗ trợ.
+-   Cập nhật các phiên VN-Index mới vào file cập nhật riêng, không ghi
+    đè dataset nghiên cứu gốc.
+-   Trợ lý nghiên cứu có chế độ Offline và AI Beta dùng Cloudflare
+    Workers AI.
+-   Biểu đồ tương tác sử dụng Apache ECharts và TradingView Lightweight
+    Charts.
 
-- Windows 10/11 64-bit.
-- Python 3.13 64-bit (khuyến nghị để khớp môi trường source project).
-- VS Code.
-- Kết nối Internet khi cài thư viện và khi cập nhật dữ liệu.
+## Các trang trong ứng dụng
 
-## 3. Chạy lần đầu trong VS Code
+Điều hướng được khai báo tại `app.py`; các trang được đặt trong
+`pages/`.
 
-1. Giải nén folder project.
-2. Mở VS Code → File → Open Folder → chọn `VNI_Risk`.
-3. Mở Terminal trong VS Code và chạy:
+  -------------------------------------------------------------------------------
+  File                            Trang                   Nội dung chính
+  ------------------------------- ----------------------- -----------------------
+  `pages/1_Overview.py`           Tổng quan               Các chỉ số tổng quan và
+                                                          diễn biến VN-Index
 
-   ```powershell
-   py -3.13 -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   python -m pip install --upgrade pip
-   pip install -r requirements.txt
-   ```
+  `pages/2_Market.py`             Thị trường              Close, Volume, Log
+                                                          Return và
+                                                          Sigma/volatility
 
-4. Khởi động Streamlit:
+  `pages/3_Methodology.py`        Phương pháp             Mô tả dữ liệu, đặc
+                                                          trưng và phương pháp
+                                                          nghiên cứu
 
-   ```powershell
-   streamlit run app.py
-   ```
+  `pages/4_Forecast.py`           Dự báo T+1              So sánh dự báo sigma
+                                                          của 8 mô hình
 
-5. Trình duyệt mở `http://localhost:8501`.
+  `pages/5_Historical.py`         Dự báo lịch sử          Đối chiếu chuỗi dự báo
+                                                          trên tập Test
 
-Nếu PowerShell chặn activate script, không cần activate; có thể chạy trực tiếp:
+  `pages/6_Risk_Management.py`    Quản trị rủi ro         VaR, ngưỡng rủi ro và
+                                                          kết quả backtesting
 
-```powershell
+  `pages/7_Model_Evaluation.py`   Đánh giá mô hình        MSE/MAE và kết quả DM
+
+  `pages/8_Assistant.py`          Trợ lý nghiên cứu       Hỏi đáp Offline hoặc AI
+                                                          Beta
+  -------------------------------------------------------------------------------
+
+## Kiến trúc project
+
+``` text
+VNI_Risk/
+├── .devcontainer/
+│   └── devcontainer.json       # Cấu hình môi trường VS Code Dev Containers
+├── .streamlit/
+│   └── config.toml             # Cấu hình giao diện/hành vi Streamlit
+├── assets/
+│   ├── echarts.min.js          # Apache ECharts bundle
+│   ├── lightweight-charts.js   # TradingView Lightweight Charts bundle
+│   ├── vnindex_tvchart.js      # Lớp tích hợp/tùy chỉnh biểu đồ VN-Index
+│   └── licenses/               # Giấy phép các thư viện JavaScript đi kèm
+├── data/
+│   ├── market_data.csv         # Dataset nghiên cứu gốc
+│   └── updates/
+│       └── vnindex_updates.csv # Các phiên mới được nối thêm
+├── models/
+│   ├── *.keras                 # Các mạng LSTM/GRU và GRU-Hybrid
+│   ├── feature_scaler.pkl      # Scaler đã fit trên tập Train
+│   ├── econometric_params.csv  # Tham số GARCH/APARCH/FIAPARCH
+│   ├── residual_params.csv     # Thống kê residual cho Hybrid
+│   ├── lambda_params.csv       # Hệ số lambda cho Hybrid
+│   └── model_config.json       # Features, lookback và cấu hình inference
+├── pages/                      # Tám trang Streamlit
+├── results/
+│   ├── model_scores.csv        # Bảng điểm mô hình
+│   ├── dm_results.csv          # Kết quả DM/Holm đã xuất
+│   ├── test_predictions.csv    # Dự báo và giá trị thực trên Test
+│   └── var_backtest.csv        # Kết quả backtesting VaR
+├── scripts/
+│   ├── update_prices.py        # Chạy cập nhật giá từ terminal
+│   ├── scheduled_update.py     # Entry point cho tác vụ cập nhật theo lịch
+│   ├── register_task.ps1       # Đăng ký Windows Task Scheduler
+│   ├── remove_task.ps1         # Gỡ Windows Task Scheduler
+│   └── test_cloudflare_worker.py # Kiểm tra kết nối Worker
+├── src/
+│   ├── assistant.py            # Trợ lý Offline: nhận diện intent và truy xuất kiến thức
+│   ├── assistant_cloudflare.py  # Chuẩn bị context và gọi Cloudflare Worker
+│   ├── assistant_knowledge.py   # Kho kiến thức nghiên cứu được biên soạn
+│   ├── assistant_tools.py       # Công cụ đọc dữ liệu, artifacts, forecast và VaR
+│   ├── chart_components.py      # Tạo/nhúng biểu đồ tương tác
+│   ├── data_loader.py           # Đọc và ghép lịch sử dữ liệu
+│   ├── evaluation.py            # Đọc kết quả đánh giá
+│   ├── forecast_history.py      # Xử lý lịch sử dự báo
+│   ├── market_updates.py        # Tải, chuẩn hóa, kiểm tra và lưu phiên mới
+│   ├── prediction.py             # Feature engineering và PredictionEngine
+│   ├── risk.py                   # Hàm tính toán/chuẩn hóa bảng VaR
+│   ├── ui.py                     # Sidebar, cache và tiện ích UI
+│   └── ui_components.py          # Style và thành phần giao diện dùng chung
+├── tests/                       # Regression/unit tests
+├── .gitignore                   # Loại trừ secrets, virtualenv, cache...
+├── app.py                       # Entry point và điều hướng Streamlit
+├── config.py                    # Đường dẫn và cấu hình môi trường/Secrets
+├── requirements.txt             # Dependencies Python
+├── run_vni_risk.ps1             # Chạy ứng dụng local trên Windows
+├── FINAL_VERSION.txt            # Ghi chú build/phiên bản
+└── README.md                    # Tài liệu project
+```
+
+### Vai trò các module quan trọng
+
+-   `app.py`: cấu hình trang Streamlit, nạp style/sidebar và đăng ký các
+    trang.
+-   `config.py`: xác định đường dẫn dữ liệu/model/results; đọc biến cấu
+    hình từ environment hoặc Streamlit Secrets. File `.env` chỉ dùng cho
+    local.
+-   `src/data_loader.py`: đọc dữ liệu gốc và dữ liệu cập nhật để tạo
+    lịch sử hợp nhất.
+-   `src/prediction.py`: chuẩn hóa dữ liệu, tạo features, chạy các mô
+    hình kinh tế lượng/DL và trả dự báo sigma.
+-   `src/market_updates.py`: lấy dữ liệu từ nguồn bên ngoài, loại bỏ
+    phiên chưa hoàn tất, đối chiếu dữ liệu overlap, chuẩn hóa rồi nối
+    vào file updates.
+-   `src/risk.py`: tạo bảng VaR và chuỗi VaR lịch sử.
+-   `src/evaluation.py`, `src/forecast_history.py`: đọc/chuẩn bị
+    artifacts đánh giá và lịch sử dự báo.
+-   `src/chart_components.py`, `src/ui.py`, `src/ui_components.py`:
+    thành phần biểu đồ, sidebar, cache và giao diện dùng chung.
+-   `src/assistant.py`: chế độ Offline dạng deterministic/rule-based
+    retrieval và Python tools; không phải LLM.
+-   `src/assistant_cloudflare.py`: chọn dữ liệu/ngữ cảnh nghiên cứu từ
+    Python rồi gửi đến Worker để Cloudflare Workers AI diễn giải ở chế
+    độ AI Beta.
+-   `src/assistant_knowledge.py`: các mục kiến thức được biên soạn từ
+    nội dung nghiên cứu.
+-   `src/assistant_tools.py`: các thao tác đọc dữ liệu, kết quả mô hình,
+    chạy inference và tính VaR phục vụ Assistant.
+
+## Mô hình và artifacts
+
+Ứng dụng cung cấp 8 mô hình trong cấu hình dự báo:
+
+1.  GARCH
+2.  APARCH
+3.  FIAPARCH
+4.  LSTM
+5.  GRU
+6.  GRU-APARCH
+7.  GRU-GARCH
+8.  GRU-FIAPARCH
+
+Trong repository có 5 file mạng Keras: `LSTM.keras`, `GRU.keras`,
+`GRU_APARCH.keras`, `GRU_GARCH.keras`, `GRU_FIAPARCH.keras`. Các mô hình
+GARCH/APARCH/FIAPARCH được tính từ tham số đã lưu trong
+`models/econometric_params.csv`, không phải mỗi mô hình đều có file
+`.keras`.
+
+Các artifacts khác: - `feature_scaler.pkl`: scaler đặc trưng đã fit;
+không fit lại khi chạy ứng dụng. - `model_config.json`: cấu hình
+features, lookback, scale và các tham số inference. -
+`residual_params.csv`, `lambda_params.csv`: thông tin hiệu chỉnh
+residual và lambda cho các mô hình Hybrid.
+
+Prediction engine nạp các artifacts này để inference. Ứng dụng không
+thực hiện training.
+
+## Yêu cầu môi trường
+
+-   Windows 10/11 64-bit nếu chạy local theo hướng dẫn PowerShell.
+-   Python 3.13 64-bit là phiên bản đã dùng trong môi trường phát triển
+    local của project.
+-   VS Code (khuyến nghị).
+-   Kết nối Internet để cài package, gọi AI Beta hoặc cập nhật dữ liệu
+    thị trường.
+
+Streamlit Community Cloud được cấu hình riêng phiên bản Python 3.12
+trong lần triển khai hiện tại. Khi thay đổi phiên bản Python trên Cloud,
+cần bảo đảm các package trong `requirements.txt` cài đặt được ở phiên
+bản đó.
+
+## Cài đặt và chạy local trên Windows
+
+Mở PowerShell tại thư mục project:
+
+``` powershell
+cd C:\VNI_Risk
+```
+
+Tạo virtual environment (nếu chưa có):
+
+``` powershell
+py -3.13 -m venv .venv
+```
+
+Cài dependencies:
+
+``` powershell
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Chạy ứng dụng:
+
+``` powershell
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-## 4. Cập nhật giá thủ công
+Mở địa chỉ local mà Streamlit hiển thị, mặc định là
+`http://localhost:8501`.
 
-- Mở ứng dụng Streamlit.
-- Nhấn `Cập nhật giá VN-Index` ở sidebar.
-- Ứng dụng gọi VNDirect DChart API, lấy dữ liệu ngày, bỏ phiên chưa kết thúc trước 15:30 giờ Việt Nam, kiểm tra overlap Close với dữ liệu đã có, chuẩn hóa OHLCV.
-- Dữ liệu mới được lưu tại `data/updates/vnindex_updates.csv`.
-- `data/market_data.csv` không bị ghi đè.
-- Trước khi lưu, ứng dụng chạy forecast sanity check bằng các model đã lưu.
+Có thể dùng script:
 
-Có thể chạy cập nhật từ Terminal:
-
-```powershell
-.\.venv\Scripts\python.exe scripts\update_prices.py
+``` powershell
+.\run_vni_risk.ps1
 ```
 
-Không khuyến nghị dùng `--no-forecast-check` trong vận hành bình thường.
+Script trên yêu cầu virtual environment `.venv` đã được tạo và cài
+dependencies. Nếu PowerShell không cho chạy script, dùng trực tiếp lệnh
+`python.exe -m streamlit` ở trên.
 
-## 5. Cập nhật tự động theo lịch Windows
+## Cấu hình AI Assistant
 
-Sau khi cài thư viện, mở PowerShell tại thư mục project và chạy:
+Trang `8_Assistant.py` có hai chế độ:
 
-```powershell
-.\scripts\register_task.ps1
+### Offline
+
+-   Chạy bằng Python và artifacts local.
+-   Dùng `assistant_knowledge.py`, `assistant.py` và
+    `assistant_tools.py`.
+-   Không gọi LLM bên ngoài và không cần Cloudflare token.
+-   Nội dung trả lời bị giới hạn bởi kho kiến thức và các công cụ đã lập
+    trình; không phải chatbot có khả năng tự học.
+
+### AI Beta --- Cloudflare Workers AI
+
+-   Python chuẩn bị context nghiên cứu và bằng chứng liên quan.
+-   `assistant_cloudflare.py` gửi câu hỏi/context tới Cloudflare Worker;
+    Worker chuyển tiếp tới Cloudflare Workers AI.
+-   Người dùng phải đánh dấu đồng ý gửi câu hỏi, lịch sử hội thoại và
+    context liên quan trước khi gửi yêu cầu AI Beta.
+-   Cần cấu hình hai biến:
+
+``` text
+CLOUDFLARE_WORKER_URL
+CLOUDFLARE_WORKER_TOKEN
 ```
 
-Task Scheduler sẽ tạo tác vụ 16:45 từ thứ Hai đến thứ Sáu (giờ Việt Nam). Máy tính cần bật, có mạng và tài khoản Windows có quyền chạy task. Nếu máy tắt tại giờ đó, `StartWhenAvailable` cho phép Windows chạy bù khi có thể.
+Local: tạo file `.env` ở thư mục gốc (không commit file này):
 
-Xóa lịch tự động:
-
-```powershell
-.\scripts\remove_task.ps1
+``` dotenv
+CLOUDFLARE_WORKER_URL=https://YOUR-WORKER.workers.dev
+CLOUDFLARE_WORKER_TOKEN=YOUR_SECRET_TOKEN
 ```
 
-Lịch này chạy độc lập với cửa sổ Streamlit. Khi file CSV thay đổi, mở lại trang hoặc tải lại ứng dụng để đọc dữ liệu mới.
+Cloud: vào Streamlit Community Cloud → app → Settings → Secrets và khai
+báo theo TOML:
 
-## 6. Cấu trúc thư mục
-
-```text
-VNI_Risk/
-├── app.py                     # Entry point Streamlit và điều hướng
-├── config.py                  # Đường dẫn project
-├── requirements.txt           # Thư viện Python
-├── data/
-│   ├── market_data.csv        # Dataset nghiên cứu gốc, không chỉnh sửa
-│   └── updates/
-│       └── vnindex_updates.csv# Các phiên mới nối tiếp
-├── models/                    # Keras weights, scaler và tham số
-├── results/                   # Kết quả đã xuất từ notebook
-├── src/
-│   ├── prediction.py          # Inference engine copy từ source project
-│   ├── market_updates.py      # Fetch, harmonize, validate, append
-│   ├── data_loader.py         # Đọc và ghép dữ liệu
-│   ├── evaluation.py          # Đọc các artifacts đánh giá
-│   ├── risk.py                # Tính VaR dự báo
-│   ├── assistant.py           # Router và điều phối chatbot Offline
-│   ├── assistant_knowledge.py # Kho kiến thức từ luận văn
-│   ├── assistant_tools.py     # Công cụ đọc dữ liệu, inference và VaR
-│   └── ui.py                  # Cache, load model, sidebar update
-├── pages/                    # 8 trang Streamlit, gồm 8_Assistant.py
-└── scripts/                  # CLI update và Windows Task Scheduler
+``` toml
+CLOUDFLARE_WORKER_URL = "https://YOUR-WORKER.workers.dev"
+CLOUDFLARE_WORKER_TOKEN = "YOUR_SECRET_TOKEN"
 ```
 
-## 7. Artifacts và nguyên lý nghiên cứu được giữ lại
+Thay placeholder bằng URL/token thực tế của Worker đang sử dụng. Không
+đưa token thật vào README, source code, ảnh chụp công khai hoặc GitHub.
+Không gửi token trong issue/log công khai.
 
-`models/model_config.json` khai báo 8 đặc trưng, lookback 60, Fiszeder scale, target numeric scale, min sigma, các mốc split và tên mô hình. `feature_scaler.pkl`, `econometric_params.csv`, `residual_params.csv`, `lambda_params.csv` và 5 file `.keras` được sao chép từ project ZIP đã cung cấp.
+## Triển khai Streamlit Community Cloud
 
-Ba mô hình kinh tế lượng GARCH/APARCH/FIAPARCH không có file `.keras`; chúng được tính từ tham số đã lưu. Hai mô hình DL cơ sở và ba GRU-Hybrid có file Keras.
+Repository GitHub hiện dùng branch `main`, entry point `app.py`.
 
-Các điểm được giữ theo notebook/source:
+1.  Đẩy project lên GitHub.
+2.  Đăng nhập [Streamlit Community Cloud](https://share.streamlit.io/)
+    bằng GitHub.
+3.  Chọn **Create app**.
+4.  Chọn repository `tuanpham2004/vni_risk`, branch `main`, main file
+    path `app.py`.
+5.  Trong Advanced settings, chọn Python 3.12 như cấu hình deploy hiện
+    tại.
+6.  Thêm hai biến Cloudflare vào mục Secrets theo TOML ở phần [Cấu hình
+    AI Assistant](#cấu-hình-ai-assistant).
+7.  Nhấn Deploy và theo dõi App logs nếu quá trình build/startup thất
+    bại.
 
-- `sigma_target = fiszeder_scale * sigma_gk`.
-- Tám features và lookback 60.
-- StandardScaler đã fit trên Train, không fit lại trong app.
-- GARCH/APARCH/FIAPARCH dùng tham số đã lưu.
-- LSTM/GRU/Hybrid dùng file `.keras` đã lưu.
-- Hybrid = baseline sigma + lambda × residual GRU, sau đó chặn tại min_sigma.
-- VaR dùng rolling mean 60 phiên và quantile phân phối chuẩn.
+Ứng dụng hiện được cấu hình với địa chỉ:
 
-## 8. Nguồn cập nhật giá và giới hạn
+`https://tuanpham2004vnindex.streamlit.app`
 
-`feature_scaler.pkl` được lưu theo scikit-learn 1.6.1; vì vậy requirements cố định đúng phiên bản này để tránh cảnh báo/khác biệt khi giải nén scaler.
+Nếu đổi App URL trên Streamlit Cloud, cập nhật lại địa chỉ này trong tài
+liệu.
 
-Code dùng endpoint công khai không chính thức của VNDirect:
+Khi có commit mới trên branch `main`, Streamlit Community Cloud sẽ phát
+hiện thay đổi và triển khai lại ứng dụng. Thay đổi Secrets được quản lý
+trong Settings → Secrets, không commit vào Git.
+
+## Cập nhật dữ liệu VN-Index
+
+Ứng dụng giữ hai nguồn dữ liệu local:
+
+-   `data/market_data.csv`: dữ liệu nghiên cứu gốc.
+-   `data/updates/vnindex_updates.csv`: các phiên mới được nối thêm.
+
+Chức năng cập nhật dùng endpoint VNDirect DChart công khai:
 
 `https://dchart-api.vndirect.com.vn/dchart/history`
 
-Tham số: `resolution=D`, `symbol=VNINDEX`, `from`, `to` (Unix timestamp). Không có API key trong source code hiện tại. Endpoint không được xem là API chính thức có cam kết ổn định; nếu nhà cung cấp thay đổi, cập nhật sẽ báo lỗi và không ghi dữ liệu mới.
+Đây là endpoint công khai không chính thức; tính sẵn sàng/định dạng phản
+hồi có thể thay đổi. Code hiện tại: - Yêu cầu dữ liệu daily của mã
+`VNINDEX`. - Loại bỏ bar của ngày hiện tại trước 15:30 giờ Việt Nam. -
+Đối chiếu giá Close của các ngày overlap với lịch sử hiện có. - Chuẩn
+hóa OHLCV theo quy ước của project. - Chỉ ghi các phiên mới vào
+`vnindex_updates.csv`; không ghi đè `market_data.csv`. - Có thể chạy
+forecast sanity check trước khi lưu khi được gọi từ luồng ứng dụng.
 
-Cách harmonize đi theo project nguồn: Open = previous Close; High/Low được điều chỉnh để bao phủ Open/Close; Volume làm tròn bội số 10.000. Đây là quy ước dataset của project, không phải Open lấy trực tiếp từ trường Open của VNDirect.
+### Cập nhật từ giao diện
 
-## 9. Điều chưa làm
+Mở sidebar và chọn nút **Cập nhật giá VN-Index** (nếu chức năng này được
+bật trong phiên chạy).
 
-- Không train lại model.
-- Không thay đổi train/validation/test split.
-- Không triển khai public hosting.
-- Không xác minh dữ liệu API live trong lúc tạo project.
+### Cập nhật từ PowerShell
 
-Đây là ứng dụng chạy local trên VS Code; khi cần public web có thể triển khai Streamlit Community Cloud hoặc máy chủ riêng ở một giai đoạn sau.
+``` powershell
+.\.venv\Scripts\python.exe scripts\update_prices.py
+```
 
-## 10. Bản giao diện tổng hợp theo `vnindex-main`
+Không dùng tùy chọn bỏ qua forecast check trong vận hành bình thường nếu
+không hiểu rõ tác động.
 
-Bản Streamlit này đã được cập nhật lớp trình bày để gần hơn với cấu trúc và ngôn ngữ thiết kế của project `vnindex-main`: sidebar charcoal, nền paper/cream, card viền mảnh và biểu đồ tối giản.
+### Lên lịch trên Windows
 
-- **Tổng quan:** KPI riêng cho Low/High để tránh cắt số; biểu đồ chỉ hiển thị VN-Index; có khung 1T/3T/6T/1N/Tất cả.
-- **Thị trường:** các biểu đồ Close, Volume, Log Return và Sigma_Target dùng chung bộ lọc thời gian và đồng bộ crosshair/khung nhìn.
-- **Dự báo T+1:** so sánh 8 mô hình bằng ECharts và có biểu đồ lịch sử dự báo 60 cutoff gần nhất bằng Lightweight Charts.
-- **Dự báo lịch sử:** toàn bộ tập Test được nạp vào biểu đồ Sigma_Target và các mô hình; bộ lọc bảng không cắt dữ liệu chart.
-- **Quản trị rủi ro:** biểu đồ lợi suất thực tế/ngưỡng VaR và chuỗi Hybrid dùng Lightweight Charts; tỷ lệ vi phạm dùng ECharts; Confidence hiển thị 95%/99%.
-- **Đánh giá mô hình:** MSE/MAE dùng ECharts; bảng DM vẫn đọc trực tiếp artifact của Notebook.
+Đăng ký tác vụ:
 
-Các thay đổi này chỉ tác động phần UI/hiển thị. Dữ liệu, scaler, mô hình và nguyên lý inference/cập nhật giá được giữ nguyên. Xem `FINAL_VERSION.txt` để có lệnh cài đặt và chạy nhanh.
+``` powershell
+.\scripts\register_task.ps1
+```
 
-## UI refresh integrated in this build
+Gỡ tác vụ:
 
-This complete `VNI_Risk` build already includes the refreshed Streamlit UI files.
-Do not apply a separate UI patch on top of this version. The Overview page renders
-only the VN-Index close series with selectable periods; its volatility KPIs are
-calculated separately through `make_features`. The Market page shows synchronized
-close, volume, log-return and `Sigma_Target` charts. The Risk page displays VaR
-confidence as 95% and 99% while preserving fractional values in the exported CSV.
+``` powershell
+.\scripts\remove_task.ps1
+```
 
+Tác vụ Windows chỉ chạy khi máy Windows và Task Scheduler đáp ứng điều
+kiện chạy; nó không phải lịch chạy trên Streamlit Community Cloud. Muốn
+cập nhật tự động khi deploy cloud cần thiết kế một scheduler/cloud job
+riêng.
 
-## Biểu đồ và tương tác
+## Kiểm thử
 
-- Các biểu đồ chuỗi thời gian sử dụng **TradingView Lightweight Charts** cùng thư viện `tvchart.js` được đóng gói từ project `vnindex-main`.
-- Cuộn chuột để zoom, kéo trong vùng biểu đồ để pan, kéo trục giá để thay đổi tỷ lệ, nhấp đúp để khôi phục vùng nhìn; có nút đặt lại và tải PNG.
-- Trang Tổng quan nạp toàn bộ lịch sử 2010–nay và fit toàn bộ dữ liệu khi mở trang; toolbar có 1T/3T/6T/1N/Tất cả.
-- Trang Thị trường gửi toàn bộ lịch sử vào cả bốn biểu đồ (Close, Volume, Log Return, Sigma_Target). Bộ chọn 3T/6T/1N/3N/Tất cả chỉ thay đổi vùng nhìn và KPI, không loại bỏ dữ liệu cũ khỏi chart. Mặc định 1N giống project gốc; chọn **Tất cả** để fit 2010–nay.
-- Các biểu đồ so sánh dạng cột dùng Apache ECharts với palette và theme trung tính theo `vnindex-main`.
-- Confidence trên bảng VaR hiển thị bằng chuỗi `95%` và `99%`; bảng CSV gốc vẫn giữ tỷ lệ số 0.95 và 0.99.
-- Chữ tiếng Việt được chuẩn hóa Unicode NFC; tiêu đề và KPI dùng font sans-serif có chữ số tabular để tránh lỗi dấu và lệch cột.
+Cài dependencies trước, sau đó tại thư mục gốc chạy:
 
+``` powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
 
-## Tương thích Streamlit Components
+Chạy riêng một nhóm test:
 
-Project dùng `streamlit.components.v1.html()` để nhúng Lightweight Charts và ECharts. API HTML component tích hợp sẵn của Streamlit không nhận tham số `key`; vì vậy các wrapper biểu đồ giữ tham số `key` ở cấp project để không phải sửa mọi trang gọi hàm, nhưng không truyền tham số này xuống `components.html()`. Điều này tránh lỗi `IframeMixin._html() got an unexpected keyword argument 'key'` trên các trang có biểu đồ.
+``` powershell
+.\.venv\Scripts\python.exe -m pytest tests\test_chart_history.py -q
+```
 
-## 11. Trợ lý nghiên cứu Offline
+Test giúp phát hiện hồi quy khi sửa logic, giao diện hoặc artifacts. Nên
+chạy test local trước khi push lên GitHub.
 
-Project tích hợp trang **Trợ lý nghiên cứu** (`pages/8_Assistant.py`). Chatbot không dùng LLM, không gọi OpenAI và không cần API key. Nó kết hợp ba phần:
+## Quy trình cập nhật website
 
-- `src/assistant_knowledge.py`: kho kiến thức được biên soạn từ luận văn, gồm GK/Fiszeder, feature/lookback, GARCH/APARCH/FIAPARCH, LSTM/GRU, Hybrid/λ, MSE/MAE, DM, VaR và các kết quả/hạn chế nghiên cứu.
-- `src/assistant.py`: chuẩn hóa câu hỏi tiếng Việt, nhận diện intent, truy xuất nội dung phù hợp và tạo câu trả lời kèm nguồn.
-- `src/assistant_tools.py`: đọc `results/*.csv`, đọc dữ liệu thị trường đã ghép, gọi `PredictionEngine` khi được hỏi dự báo và dùng `forecast_var_table()` để tính VaR. Model được nạp lazy khi người dùng hỏi forecast/VaR; không train lại.
+Sau khi chỉnh sửa code tại local:
 
-Trang chat lưu lịch sử trong `st.session_state` của phiên Streamlit. Chatbot chỉ trả lời những chủ đề đã có trong kho kiến thức hoặc công cụ đã lập trình; khi không tìm thấy nội dung phù hợp, nó sẽ nói rõ thay vì tự suy diễn. Các câu hỏi về giá mới nhất dùng dữ liệu cục bộ đã lưu, không phải dữ liệu realtime. Cập nhật VN-Index vẫn cần Internet, nhưng phần hỏi đáp Offline không cần Internet.
+``` powershell
+cd C:\VNI_Risk
+.\.venv\Scripts\python.exe -m pytest -q
+git status
+git add .
+git commit -m "Describe your changes"
+git push origin main
+```
 
-Các câu hỏi thử: “Giải thích Fiszeder”, “Mô hình nào có MSE thấp nhất trên Test?”, “DM test kết luận gì về Hybrid và GRU?”, “Sigma T+1 của GRU là bao nhiêu?”, “Tính VaR 99% của GRU-FIAPARCH với vốn 500 triệu”.
+-   Chạy test và kiểm tra `git status` trước khi commit.
+-   Đọc danh sách file được stage; không commit `.env`, token, `.venv`
+    hoặc file secrets.
+-   Push lên `main` sẽ kích hoạt Streamlit Cloud deploy lại.
+-   Nếu thay đổi dependencies, cập nhật `requirements.txt`; Cloud sẽ cài
+    lại môi trường.
+-   Nếu thay đổi cấu hình Cloudflare, sửa Secrets trong Streamlit Cloud
+    thay vì sửa token trong source.
+
+## Lưu ý bảo mật và giới hạn
+
+-   Không commit `.env`, `.streamlit/secrets.toml`, token hoặc thông tin
+    xác thực.
+-   `.gitignore` đã được dùng để loại trừ môi trường ảo, cache và
+    secrets; tuy nhiên nếu một secret từng được commit trước đó, cần xóa
+    khỏi Git history và rotate token, không chỉ thêm vào `.gitignore`.
+-   Không đưa thông tin tài khoản/portfolio nhạy cảm vào AI Beta nếu
+    không muốn gửi context đó tới dịch vụ bên ngoài.
+-   AI Beta gửi câu hỏi, lịch sử hội thoại và context nghiên cứu liên
+    quan tới Cloudflare Workers AI sau khi người dùng đồng ý.
+-   Dữ liệu VNDirect có thể thay đổi hoặc endpoint có thể ngừng hoạt
+    động; cần kiểm tra dữ liệu mới trước khi sử dụng trong phân tích.
+-   Forecast và VaR phụ thuộc dữ liệu, artifacts, giả định phân phối và
+    cấu hình mô hình đã lưu. Không diễn giải VaR là mức lỗ tối đa được
+    bảo đảm.
+-   Ứng dụng không phải hệ thống giao dịch, không tự đặt lệnh và không
+    đưa ra khuyến nghị mua/bán.
+-   File `.keras`, `.pkl`, CSV và JSON trong `models/`, `data/`,
+    `results/` là artifacts đầu vào quan trọng; không xóa nếu chưa xác
+    nhận mọi nơi sử dụng đã được thay thế.
+
+## License và acknowledgements
+
+Các thư viện JavaScript được đóng gói trong `assets/` có file giấy phép
+tương ứng trong `assets/licenses/`. Khi phân phối project, giữ lại các
+file license này và tuân thủ điều khoản của từng thư viện.
+
+------------------------------------------------------------------------
+
+**Repository:**
+[tuanpham2004/vni_risk](https://github.com/tuanpham2004/vni_risk)\
+**Live app:**
+[tuanpham2004vnindex.streamlit.app](https://tuanpham2004vnindex.streamlit.app)
