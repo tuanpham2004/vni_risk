@@ -1,0 +1,13 @@
+# Numerical/model versions aligned with the supplied source project artifacts.
+# Recommended: Python 3.13, 64-bit on Windows.
+streamlit>=1.40,<2.0
+numpy==2.5.5
+pandas==3.1.1
+scipy==1.18.1
+scikit-learn==1.6.1
+joblib==1.6.0
+keras==3.13.2
+torch==2.15.0
+openpyxl==3.1.5
+python-dotenv>=1.0.0
+certifi>=2024.2.2
