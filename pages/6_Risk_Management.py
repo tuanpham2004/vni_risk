@@ -4,7 +4,7 @@ import streamlit as st
 from config import MODEL_DIR
 from src.evaluation import read_var_backtest, read_test_predictions
 from src.ui import get_history, get_engine
-from src.risk import forecast_var_table, var_table_for_display, historical_var_series
+from src.risk import forecast_var_table, var_table_for_display, historical_var_series, build_extended_predictions
 from src.chart_components import render_echarts_bar, render_tv_charts, series_from_frame, model_series_from_frame, MODEL_COLORS
 from src.ui_components import page_header, section_header, render_footer
 
@@ -50,8 +50,16 @@ try:
         st.dataframe(view, use_container_width=True, hide_index=True)
         st.caption("Các p-value gồm Binomial, Kupiec, Independence và Conditional Coverage theo artifacts của notebook.")
 
-    # Original vnindex-main risk chart: realised return against conditional VaR threshold.
+    # Combine original Test predictions with rolling Live predictions.
     test_predictions = read_test_predictions()
+    history = get_history()
+    engine = get_engine()
+
+    extended_predictions = build_extended_predictions(
+        test_predictions=test_predictions,
+        history=history,
+        engine=engine,
+    )
     risk_controls = st.columns([1.2, 1, 1.4], gap="medium")
     with risk_controls[0]:
         risk_model = st.selectbox(
@@ -65,12 +73,21 @@ try:
         with open(MODEL_DIR / "model_config.json", encoding="utf-8") as file:
             risk_config = json.load(file)
         st.markdown(
-            f'<div class="vr-muted" style="padding-top:1.7rem">Tập Test: {test_predictions.Date.min():%d/%m/%Y} – {test_predictions.Date.max():%d/%m/%Y} · {len(test_predictions):,} phiên</div>',
+            f'<div class="vr-muted" style="padding-top:1.7rem">'
+            f'Test: {test_predictions.Date.min():%d/%m/%Y} – '
+            f'{test_predictions.Date.max():%d/%m/%Y} · '
+            f'{len(test_predictions):,} phiên'
+            f'<br>Toàn bộ: {extended_predictions.Date.min():%d/%m/%Y} – '
+            f'{extended_predictions.Date.max():%d/%m/%Y} · '
+            f'{len(extended_predictions):,} phiên'
+            f'</div>',
             unsafe_allow_html=True,
         )
 
     historical_risk = historical_var_series(
-        test_predictions, risk_model, confidence=risk_confidence,
+        extended_predictions,
+        risk_model,
+        confidence=risk_confidence,
         min_sigma=float(risk_config["min_sigma"]),
     )
     markers = [
@@ -114,7 +131,7 @@ try:
     with hybrid_controls[0]:
         hybrid_model = st.selectbox("Mô hình Hybrid", list(hybrid_map), index=2, key="risk_hybrid_model")
     base_model = hybrid_map[hybrid_model]
-    hybrid_frame = test_predictions.set_index("Date").sort_index()
+    hybrid_frame = extended_predictions.set_index("Date").sort_index()
     section_header("Phân tích chuỗi Hybrid", f"Sigma_Target · {base_model} baseline · {hybrid_model}")
     render_tv_charts(
         [{
