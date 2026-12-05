@@ -40,7 +40,7 @@ def get_forecast_check():
     return check
 
 
-def render_sidebar():
+def render_sidebar(pages):
     """Render branded sidebar and safe manual data refresh control."""
     st.sidebar.markdown(
         '''<div style="display:flex;align-items:center;gap:11px;padding:.55rem .15rem .9rem">
@@ -68,6 +68,23 @@ def render_sidebar():
             </div>''',
             unsafe_allow_html=True,
         )
+
+        # Custom navigation: brand is always displayed above the modules.
+        st.sidebar.markdown(
+            '<div style="font-size:.67rem;color:#8A867E;'
+            'font-weight:750;letter-spacing:.12em;'
+            'margin:.25rem .25rem .45rem;">MODULES</div>',
+            unsafe_allow_html=True,
+        )
+
+        for page in pages:
+            st.sidebar.page_link(
+                page,
+                use_container_width=True,
+            )
+
+        st.sidebar.divider()
+
     except Exception as exc:
         st.sidebar.error(f"Không đọc được dữ liệu: {type(exc).__name__}: {exc}")
 
