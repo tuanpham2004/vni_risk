@@ -241,10 +241,19 @@ section[data-testid="stSidebar"] a[aria-current="page"] {
    ===================================================== */
 
 /* KPI cards deliberately use wrapping values (no Streamlit metric ellipsis). */
+
+/* =====================================================
+   KPI CARDS - UNIFORM SIZE AND ALIGNMENT
+   ===================================================== */
+
 .vr-kpi {
-  min-height: 104px;
-  height: 100%;
-  padding: .88rem 1.02rem .9rem;
+  box-sizing: border-box;
+  width: 100%;
+  height: 150px;
+  min-height: 150px;
+  padding: .9rem 1.05rem;
+  display: flex;
+  flex-direction: column;
   background: var(--vr-surface);
   border: 1px solid var(--vr-border);
   border-radius: var(--vr-radius);
@@ -258,56 +267,68 @@ section[data-testid="stSidebar"] a[aria-current="page"] {
   text-transform: uppercase;
   font-weight: 650;
   margin-bottom: .55rem;
+  min-height: 1rem;
 }
 
 .vr-kpi-value {
   color: var(--vr-ink);
   font-family: "Segoe UI", Inter, Arial, sans-serif;
-  font-size: clamp(1.35rem, 1.85vw, 1.85rem);
-  line-height: 1.18;
+  font-size: clamp(1.35rem, 1.65vw, 1.65rem);
+  line-height: 1.2;
   font-weight: 750;
   font-variant-numeric: lining-nums tabular-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
   letter-spacing: normal;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .vr-kpi-sub {
   color: var(--vr-text-2);
   font-size: .73rem;
-  margin-top: .38rem;
-  line-height: 1.4;
+  line-height: 1.35;
+  margin-top: auto;
+  padding-top: .4rem;
 }
 
 .vr-kpi-range {
   display: grid;
-  grid-template-columns: minmax(0,1fr) 12px minmax(0,1fr);
-  gap: .2rem;
+  grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr);
+  gap: .25rem;
   align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.vr-kpi-range > div {
+  min-width: 0;
 }
 
 .vr-kpi-range .range-number {
+  color: var(--vr-ink);
   font-family: "Segoe UI", Inter, Arial, sans-serif;
-  font-size: clamp(.98rem, 1.35vw, 1.32rem);
-  line-height: 1.25;
-  font-weight: 700;
+  font-size: clamp(1.15rem, 1.5vw, 1.5rem);
+  line-height: 1.2;
+  font-weight: 750;
   font-variant-numeric: lining-nums tabular-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
+  letter-spacing: -.035em;
   white-space: nowrap;
-  letter-spacing: -.025em;
+  text-align: center;
 }
 
 .vr-kpi-range .range-caption {
-  font-size: .62rem;
+  font-size: .65rem;
   color: var(--vr-text-3);
   text-transform: uppercase;
   letter-spacing: .05em;
-  margin-top: .15rem;
+  margin-top: .3rem;
+  text-align: center;
 }
 
 .vr-kpi-delta {
   display: inline-flex;
-  margin-top: .42rem;
+  align-self: flex-start;
+  margin-top: .38rem;
   padding: .12rem .38rem;
   border-radius: 999px;
   font-size: .72rem;
@@ -323,6 +344,7 @@ section[data-testid="stSidebar"] a[aria-current="page"] {
   color: var(--vr-red);
   background: var(--vr-red-bg);
 }
+
 
 /* =====================================================
    CONTENT CARDS AND SECTIONS
@@ -565,14 +587,19 @@ hr {
     padding: 1.15rem 1.2rem 2.2rem;
   }
 
-  .vr-kpi {
-    min-height: 96px;
-    padding: .78rem .8rem;
-  }
+.vr-kpi {
+  height: 140px;
+  min-height: 140px;
+  padding: .8rem .85rem;
+}
 
-  .vr-kpi-value {
-    font-size: 1.45rem;
-  }
+.vr-kpi-value {
+  font-size: 1.35rem;
+}
+
+.vr-kpi-range .range-number {
+  font-size: 1.15rem;
+}
 
   .vr-model-grid {
     grid-template-columns: repeat(2, minmax(0,1fr));
@@ -596,6 +623,103 @@ hr {
     font-size: 1rem;
   }
 }
+
+/* =====================================================
+   KPI CARDS - CENTER ALL CONTENT
+   ===================================================== */
+
+.vr-kpi {
+  align-items: center;
+  justify-content: flex-start;
+  text-align: center;
+}
+
+/* Tiêu đề */
+.vr-kpi-label {
+  width: 100%;
+  text-align: center;
+}
+
+/* Các giá trị chính */
+.vr-kpi-value {
+  width: 100%;
+  text-align: center;
+  font-size: clamp(1.2rem, 1.55vw, 1.55rem);
+}
+
+/* Phần tăng/giảm */
+.vr-kpi-delta {
+  align-self: center;
+}
+
+/* Chú thích */
+.vr-kpi-sub {
+  width: 100%;
+  text-align: center;
+}
+
+/* Riêng ô Biên độ phiên */
+.vr-kpi-range {
+  width: 100%;
+  flex: none;
+  margin-top: .1rem;
+  grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr);
+  align-items: center;
+}
+
+.vr-kpi-range .range-number {
+  font-size: clamp(1.2rem, 1.45vw, 1.45rem);
+  text-align: center;
+}
+
+.vr-kpi-range .range-caption {
+  text-align: center;
+}
+
+
+/* =====================================================
+   KPI ALIGNMENT - FINAL ADJUSTMENT
+   ===================================================== */
+
+/* Center all KPI values horizontally */
+.vr-kpi-value {
+    width: 100%;
+    text-align: center !important;
+}
+
+/* Remove LOW / HIGH captions in range card */
+.vr-kpi-range .range-caption {
+    display: none !important;
+}
+
+/* Center the two range values as one group */
+.vr-kpi-range {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 16px !important;
+    width: 100%;
+    margin: auto 0 !important;
+    flex: 1;
+}
+
+.vr-kpi-range > div {
+    flex: 0 0 auto !important;
+    min-width: 0;
+    text-align: center !important;
+}
+
+.vr-kpi-range .range-number {
+    text-align: center !important;
+    font-size: 1.4rem;
+}
+
+/* Center the main values vertically in the available space */
+.vr-kpi > .vr-kpi-value {
+    margin-top: auto;
+    margin-bottom: auto;
+}
+
 </style>
 """
 
