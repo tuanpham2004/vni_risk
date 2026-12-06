@@ -1,448 +1,581 @@
-# VNI_Risk --- VN-Index Volatility & Risk Analytics
+# VN-Risk AI — VN-Index Volatility Forecasting & Risk Analytics
 
-Ứng dụng phân tích biến động (volatility) và quản trị rủi ro cho
-VN-Index, xây dựng bằng **Python + Streamlit**. Ứng dụng sử dụng dữ liệu
-OHLCV, các mô hình kinh tế lượng và Deep Learning đã được huấn luyện,
-các artifacts nghiên cứu đã lưu, cùng trợ lý nghiên cứu ở hai chế độ
-Offline và AI Beta.
+**A Streamlit-based research platform for VN-Index volatility forecasting, model evaluation, and portfolio risk analysis.**
 
-> **Phạm vi:** ứng dụng thực hiện inference từ model artifacts có sẵn;
-> không huấn luyện lại mô hình khi khởi chạy hoặc cập nhật dữ liệu. Kết
-> quả là công cụ nghiên cứu/tham khảo, không phải khuyến nghị đầu tư.
+[![Python](https://img.shields.io/badge/Python-3.13-blue.svg)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Framework-Streamlit-red.svg)](https://streamlit.io/)
+[![Status](https://img.shields.io/badge/Status-Active-success.svg)]()
 
-## Mục lục
+**Live application:** [VN-Risk AI](https://tuanpham2004vnindex-risk.streamlit.app/)  
+**Source code:** [GitHub Repository](https://github.com/tuanpham2004/vni_risk)
 
--   [Tính năng](#tính-năng)
--   [Các trang trong ứng dụng](#các-trang-trong-ứng-dụng)
--   [Kiến trúc project](#kiến-trúc-project)
--   [Mô hình và artifacts](#mô-hình-và-artifacts)
--   [Yêu cầu môi trường](#yêu-cầu-môi-trường)
--   [Cài đặt và chạy local trên
-    Windows](#cài-đặt-và-chạy-local-trên-windows)
--   [Cấu hình AI Assistant](#cấu-hình-ai-assistant)
--   [Triển khai Streamlit Community
-    Cloud](#triển-khai-streamlit-community-cloud)
--   [Cập nhật dữ liệu VN-Index](#cập-nhật-dữ-liệu-vn-index)
--   [Kiểm thử](#kiểm-thử)
--   [Quy trình cập nhật website](#quy-trình-cập-nhật-website)
--   [Lưu ý bảo mật và giới hạn](#lưu-ý-bảo-mật-và-giới-hạn)
+---
 
-## Tính năng
+## 1. Overview
 
--   Hiển thị dữ liệu VN-Index và các chuỗi OHLCV/đặc trưng thị trường.
--   So sánh dự báo daily volatility (sigma) T+1 từ 8 mô hình.
--   Hiển thị dự báo lịch sử trên tập Test và kết quả đánh giá mô hình.
--   Trình bày kết quả kiểm định Diebold--Mariano (DM) và backtesting VaR
-    từ artifacts.
--   Tính toán và hiển thị VaR theo các mức tin cậy được hỗ trợ.
--   Cập nhật các phiên VN-Index mới vào file cập nhật riêng, không ghi
-    đè dataset nghiên cứu gốc.
--   Trợ lý nghiên cứu có chế độ Offline và AI Beta dùng Cloudflare
-    Workers AI.
--   Biểu đồ tương tác sử dụng Apache ECharts và TradingView Lightweight
-    Charts.
+VN-Risk AI is an interactive research platform designed to analyze and forecast **VN-Index volatility** and support quantitative risk management.
 
-## Các trang trong ứng dụng
+The application combines traditional econometric models, Deep Learning models, and hybrid forecasting approaches. It provides a unified interface for exploring market data, comparing volatility forecasts, evaluating model performance, and estimating Value at Risk (VaR).
 
-Điều hướng được khai báo tại `app.py`; các trang được đặt trong
-`pages/`.
+The system is built with Python and Streamlit, using pre-trained model artifacts and research results. It also includes an integrated research assistant with Offline and AI Beta modes.
 
-  -------------------------------------------------------------------------------
-  File                            Trang                   Nội dung chính
-  ------------------------------- ----------------------- -----------------------
-  `pages/1_Overview.py`           Tổng quan               Các chỉ số tổng quan và
-                                                          diễn biến VN-Index
+### Key objectives
 
-  `pages/2_Market.py`             Thị trường              Close, Volume, Log
-                                                          Return và
-                                                          Sigma/volatility
+- Analyze historical VN-Index market behavior and volatility.
+- Forecast next-session volatility using eight forecasting models.
+- Compare econometric, Deep Learning, and hybrid approaches.
+- Evaluate forecasting performance using statistical metrics and tests.
+- Estimate and visualize Value at Risk.
+- Provide an interactive research interface for exploring results.
 
-  `pages/3_Methodology.py`        Phương pháp             Mô tả dữ liệu, đặc
-                                                          trưng và phương pháp
-                                                          nghiên cứu
+> **Important:** VN-Risk AI is a research and analytical tool, not a trading system or investment recommendation service. Forecasts and risk estimates depend on the available data, saved model artifacts, and statistical assumptions.
 
-  `pages/4_Forecast.py`           Dự báo T+1              So sánh dự báo sigma
-                                                          của 8 mô hình
+---
 
-  `pages/5_Historical.py`         Dự báo lịch sử          Đối chiếu chuỗi dự báo
-                                                          trên tập Test
+## 2. Key Features
 
-  `pages/6_Risk_Management.py`    Quản trị rủi ro         VaR, ngưỡng rủi ro và
-                                                          kết quả backtesting
+| Feature | Description |
+|---|---|
+| Market Analytics | Explore VN-Index price, volume, log returns, and volatility-related series |
+| Volatility Forecasting | Generate next-session volatility forecasts using eight models |
+| Historical Forecasts | Compare historical predictions with realized volatility on the Test period |
+| Model Evaluation | Compare MSE, MAE, and Diebold–Mariano test results |
+| Risk Management | Calculate and visualize VaR thresholds and historical violations |
+| Extended Risk Charts | Extend risk-related time series beyond the original Test period using rolling inference |
+| Hybrid Analysis | Compare volatility target, econometric baseline, and hybrid forecasts |
+| Market Data Updates | Retrieve and append newly completed VN-Index sessions |
+| Research Assistant | Ask questions using local research knowledge and analytical tools |
+| Interactive Visualization | Explore time-series and model-comparison charts |
 
-  `pages/7_Model_Evaluation.py`   Đánh giá mô hình        MSE/MAE và kết quả DM
+---
 
-  `pages/8_Assistant.py`          Trợ lý nghiên cứu       Hỏi đáp Offline hoặc AI
-                                                          Beta
-  -------------------------------------------------------------------------------
+## 3. Application Modules
 
-## Kiến trúc project
+The application contains eight main modules.
 
-``` text
+### 3.1. Overview
+
+Provides a high-level summary of VN-Index market conditions.
+
+- Market overview and key indicators.
+- Historical index development.
+- Interactive date-range controls.
+- Charts that support zooming and navigation.
+
+### 3.2. Market
+
+Provides detailed exploration of historical market data.
+
+Available time series include:
+
+- VN-Index Close.
+- Trading Volume.
+- Log Return.
+- Sigma Target / volatility proxy.
+
+The charts support synchronized exploration, zooming, and historical date navigation.
+
+### 3.3. Methodology
+
+Presents the research methodology, including the data, forecasting framework, model families, and analytical approach used in the project.
+
+### 3.4. Forecast T+1
+
+Displays next-session volatility forecasts from eight models.
+
+Users can:
+
+- Compare predicted volatility across models.
+- Examine model-specific forecasts.
+- Review the latest forecast results.
+- Explore the saved Test cutoff forecast history.
+
+### 3.5. Historical Forecast
+
+Compares predicted volatility against the realized volatility proxy over the original Test period.
+
+The underlying Test dataset is retained while chart windows can be adjusted for easier visualization.
+
+### 3.6. Risk Management
+
+Provides portfolio risk analysis through Value at Risk.
+
+Main functions:
+
+- Historical VaR threshold visualization.
+- Actual returns versus estimated VaR thresholds.
+- Identification of VaR violations.
+- Backtesting results.
+- Comparison of volatility target, econometric baseline, and hybrid forecasts.
+
+**Extended risk history:** The risk charts combine the original Test predictions with rolling out-of-sample forecasts for later market sessions. The original Test predictions remain unchanged and are retained for historical backtesting.
+
+### 3.7. Model Evaluation
+
+Provides quantitative comparison of model performance.
+
+- MSE (Mean Squared Error).
+- MAE (Mean Absolute Error).
+- Diebold–Mariano (DM) test.
+- Holm-adjusted p-values.
+
+Results are read from saved evaluation artifacts rather than recalculated through model training.
+
+### 3.8. Research Assistant
+
+An integrated assistant for exploring the research methodology, model results, market data, and risk analysis.
+
+Two operating modes are available:
+
+**Offline Mode**
+- Uses local Python logic and curated research knowledge.
+- Retrieves information from local datasets and model artifacts.
+- Can run saved-model inference and calculate VaR.
+- Does not require an external LLM service or API token.
+
+**AI Beta Mode**
+- Uses Cloudflare Workers AI.
+- Python prepares relevant research context and evidence.
+- The Cloudflare Worker forwards the request to the AI model.
+- Requires explicit user consent before sending questions and relevant conversation context to the external service.
+
+---
+
+## 4. Forecasting Models
+
+VN-Risk AI provides eight forecasting models grouped into three categories.
+
+| Category | Model |
+|---|---|
+| Econometric | GARCH |
+| Econometric | APARCH |
+| Econometric | FIAPARCH |
+| Deep Learning | LSTM |
+| Deep Learning | GRU |
+| Hybrid | GRU-APARCH |
+| Hybrid | GRU-GARCH |
+| Hybrid | GRU-FIAPARCH |
+
+### Model artifacts
+
+The application loads pre-trained artifacts from the `models/` directory.
+
+The repository includes five Keras neural-network models:
+
+- `LSTM.keras`
+- `GRU.keras`
+- `GRU_APARCH.keras`
+- `GRU_GARCH.keras`
+- `GRU_FIAPARCH.keras`
+
+Additional artifacts include:
+
+| Artifact | Purpose |
+|---|---|
+| `feature_scaler.pkl` | Saved feature scaler |
+| `econometric_params.csv` | Estimated econometric model parameters |
+| `residual_params.csv` | Residual statistics for hybrid models |
+| `lambda_params.csv` | Hybrid adjustment parameters |
+| `model_config.json` | Feature definitions, lookback, scaling, and inference configuration |
+
+The econometric models use saved parameters rather than separate Keras files.
+
+**The application performs inference only. It does not retrain the models when launched or when market data is updated.**
+
+---
+
+## 5. System Architecture
+
+The project follows a modular structure separating the user interface, business logic, model inference, datasets, and research artifacts.
+
+```text
 VNI_Risk/
+│
 ├── .devcontainer/
-│   └── devcontainer.json       # Cấu hình môi trường VS Code Dev Containers
+│   └── devcontainer.json
+│
 ├── .streamlit/
-│   └── config.toml             # Cấu hình giao diện/hành vi Streamlit
+│   └── config.toml
+│
 ├── assets/
-│   ├── echarts.min.js          # Apache ECharts bundle
-│   ├── lightweight-charts.js   # TradingView Lightweight Charts bundle
-│   ├── vnindex_tvchart.js      # Lớp tích hợp/tùy chỉnh biểu đồ VN-Index
-│   └── licenses/               # Giấy phép các thư viện JavaScript đi kèm
+│   ├── echarts.min.js
+│   ├── lightweight-charts.js
+│   ├── vnindex_tvchart.js
+│   └── licenses/
+│
 ├── data/
-│   ├── market_data.csv         # Dataset nghiên cứu gốc
+│   ├── market_data.csv
 │   └── updates/
-│       └── vnindex_updates.csv # Các phiên mới được nối thêm
+│       └── vnindex_updates.csv
+│
 ├── models/
-│   ├── *.keras                 # Các mạng LSTM/GRU và GRU-Hybrid
-│   ├── feature_scaler.pkl      # Scaler đã fit trên tập Train
-│   ├── econometric_params.csv  # Tham số GARCH/APARCH/FIAPARCH
-│   ├── residual_params.csv     # Thống kê residual cho Hybrid
-│   ├── lambda_params.csv       # Hệ số lambda cho Hybrid
-│   └── model_config.json       # Features, lookback và cấu hình inference
-├── pages/                      # Tám trang Streamlit
+│   ├── *.keras
+│   ├── feature_scaler.pkl
+│   ├── econometric_params.csv
+│   ├── residual_params.csv
+│   ├── lambda_params.csv
+│   └── model_config.json
+│
+├── pages/
+│   ├── 1_Overview.py
+│   ├── 2_Market.py
+│   ├── 3_Methodology.py
+│   ├── 4_Forecast.py
+│   ├── 5_Historical.py
+│   ├── 6_Risk_Management.py
+│   ├── 7_Model_Evaluation.py
+│   └── 8_Assistant.py
+│
 ├── results/
-│   ├── model_scores.csv        # Bảng điểm mô hình
-│   ├── dm_results.csv          # Kết quả DM/Holm đã xuất
-│   ├── test_predictions.csv    # Dự báo và giá trị thực trên Test
-│   └── var_backtest.csv        # Kết quả backtesting VaR
+│   ├── model_scores.csv
+│   ├── dm_results.csv
+│   ├── test_predictions.csv
+│   └── var_backtest.csv
+│
 ├── scripts/
-│   ├── update_prices.py        # Chạy cập nhật giá từ terminal
-│   ├── scheduled_update.py     # Entry point cho tác vụ cập nhật theo lịch
-│   ├── register_task.ps1       # Đăng ký Windows Task Scheduler
-│   ├── remove_task.ps1         # Gỡ Windows Task Scheduler
-│   └── test_cloudflare_worker.py # Kiểm tra kết nối Worker
+│   ├── update_prices.py
+│   ├── scheduled_update.py
+│   ├── register_task.ps1
+│   ├── remove_task.ps1
+│   └── test_cloudflare_worker.py
+│
 ├── src/
-│   ├── assistant.py            # Trợ lý Offline: nhận diện intent và truy xuất kiến thức
-│   ├── assistant_cloudflare.py  # Chuẩn bị context và gọi Cloudflare Worker
-│   ├── assistant_knowledge.py   # Kho kiến thức nghiên cứu được biên soạn
-│   ├── assistant_tools.py       # Công cụ đọc dữ liệu, artifacts, forecast và VaR
-│   ├── chart_components.py      # Tạo/nhúng biểu đồ tương tác
-│   ├── data_loader.py           # Đọc và ghép lịch sử dữ liệu
-│   ├── evaluation.py            # Đọc kết quả đánh giá
-│   ├── forecast_history.py      # Xử lý lịch sử dự báo
-│   ├── market_updates.py        # Tải, chuẩn hóa, kiểm tra và lưu phiên mới
-│   ├── prediction.py             # Feature engineering và PredictionEngine
-│   ├── risk.py                   # Hàm tính toán/chuẩn hóa bảng VaR
-│   ├── ui.py                     # Sidebar, cache và tiện ích UI
-│   └── ui_components.py          # Style và thành phần giao diện dùng chung
-├── tests/                       # Regression/unit tests
-├── .gitignore                   # Loại trừ secrets, virtualenv, cache...
-├── app.py                       # Entry point và điều hướng Streamlit
-├── config.py                    # Đường dẫn và cấu hình môi trường/Secrets
-├── requirements.txt             # Dependencies Python
-├── run_vni_risk.ps1             # Chạy ứng dụng local trên Windows
-├── FINAL_VERSION.txt            # Ghi chú build/phiên bản
-└── README.md                    # Tài liệu project
+│   ├── assistant.py
+│   ├── assistant_cloudflare.py
+│   ├── assistant_knowledge.py
+│   ├── assistant_tools.py
+│   ├── chart_components.py
+│   ├── data_loader.py
+│   ├── evaluation.py
+│   ├── forecast_history.py
+│   ├── market_updates.py
+│   ├── prediction.py
+│   ├── risk.py
+│   ├── ui.py
+│   └── ui_components.py
+│
+├── tests/
+│
+├── app.py
+├── config.py
+├── requirements.txt
+├── run_vni_risk.ps1
+├── .gitignore
+└── README.md
 ```
 
-### Vai trò các module quan trọng
+### Core components
 
--   `app.py`: cấu hình trang Streamlit, nạp style/sidebar và đăng ký các
-    trang.
--   `config.py`: xác định đường dẫn dữ liệu/model/results; đọc biến cấu
-    hình từ environment hoặc Streamlit Secrets. File `.env` chỉ dùng cho
-    local.
--   `src/data_loader.py`: đọc dữ liệu gốc và dữ liệu cập nhật để tạo
-    lịch sử hợp nhất.
--   `src/prediction.py`: chuẩn hóa dữ liệu, tạo features, chạy các mô
-    hình kinh tế lượng/DL và trả dự báo sigma.
--   `src/market_updates.py`: lấy dữ liệu từ nguồn bên ngoài, loại bỏ
-    phiên chưa hoàn tất, đối chiếu dữ liệu overlap, chuẩn hóa rồi nối
-    vào file updates.
--   `src/risk.py`: tạo bảng VaR và chuỗi VaR lịch sử.
--   `src/evaluation.py`, `src/forecast_history.py`: đọc/chuẩn bị
-    artifacts đánh giá và lịch sử dự báo.
--   `src/chart_components.py`, `src/ui.py`, `src/ui_components.py`:
-    thành phần biểu đồ, sidebar, cache và giao diện dùng chung.
--   `src/assistant.py`: chế độ Offline dạng deterministic/rule-based
-    retrieval và Python tools; không phải LLM.
--   `src/assistant_cloudflare.py`: chọn dữ liệu/ngữ cảnh nghiên cứu từ
-    Python rồi gửi đến Worker để Cloudflare Workers AI diễn giải ở chế
-    độ AI Beta.
--   `src/assistant_knowledge.py`: các mục kiến thức được biên soạn từ
-    nội dung nghiên cứu.
--   `src/assistant_tools.py`: các thao tác đọc dữ liệu, kết quả mô hình,
-    chạy inference và tính VaR phục vụ Assistant.
+| Component | Responsibility |
+|---|---|
+| `app.py` | Application entry point and page navigation |
+| `config.py` | Project paths and environment configuration |
+| `src/data_loader.py` | Load and merge original market data with updates |
+| `src/prediction.py` | Feature engineering and model inference |
+| `src/market_updates.py` | Retrieve, validate, and append new market sessions |
+| `src/risk.py` | VaR calculations and extended risk-series construction |
+| `src/evaluation.py` | Read model evaluation and backtesting artifacts |
+| `src/forecast_history.py` | Prepare historical forecast data |
+| `src/chart_components.py` | Interactive chart rendering |
+| `src/ui.py` | Sidebar, data caching, model access, and update controls |
+| `src/ui_components.py` | Shared styling and interface components |
+| `src/assistant.py` | Offline research assistant |
+| `src/assistant_cloudflare.py` | Cloudflare AI integration |
+| `src/assistant_knowledge.py` | Curated research knowledge |
+| `src/assistant_tools.py` | Data retrieval, model inference, and VaR tools |
 
-## Mô hình và artifacts
+---
 
-Ứng dụng cung cấp 8 mô hình trong cấu hình dự báo:
+## 6. Data and Result Artifacts
 
-1.  GARCH
-2.  APARCH
-3.  FIAPARCH
-4.  LSTM
-5.  GRU
-6.  GRU-APARCH
-7.  GRU-GARCH
-8.  GRU-FIAPARCH
+### Market data
 
-Trong repository có 5 file mạng Keras: `LSTM.keras`, `GRU.keras`,
-`GRU_APARCH.keras`, `GRU_GARCH.keras`, `GRU_FIAPARCH.keras`. Các mô hình
-GARCH/APARCH/FIAPARCH được tính từ tham số đã lưu trong
-`models/econometric_params.csv`, không phải mỗi mô hình đều có file
-`.keras`.
+The application uses two market-data sources stored locally:
 
-Các artifacts khác: - `feature_scaler.pkl`: scaler đặc trưng đã fit;
-không fit lại khi chạy ứng dụng. - `model_config.json`: cấu hình
-features, lookback, scale và các tham số inference. -
-`residual_params.csv`, `lambda_params.csv`: thông tin hiệu chỉnh
-residual và lambda cho các mô hình Hybrid.
+| File | Description |
+|---|---|
+| `data/market_data.csv` | Original research dataset |
+| `data/updates/vnindex_updates.csv` | Additional market sessions appended after the original dataset |
 
-Prediction engine nạp các artifacts này để inference. Ứng dụng không
-thực hiện training.
+The original research dataset is preserved. New market sessions are stored separately and merged at runtime.
 
-## Yêu cầu môi trường
+### Evaluation results
 
--   Windows 10/11 64-bit nếu chạy local theo hướng dẫn PowerShell.
--   Python 3.13 64-bit là phiên bản đã dùng trong môi trường phát triển
-    local của project.
--   VS Code (khuyến nghị).
--   Kết nối Internet để cài package, gọi AI Beta hoặc cập nhật dữ liệu
-    thị trường.
+The `results/` directory contains exported research artifacts:
 
-Streamlit Community Cloud được cấu hình riêng phiên bản Python 3.12
-trong lần triển khai hiện tại. Khi thay đổi phiên bản Python trên Cloud,
-cần bảo đảm các package trong `requirements.txt` cài đặt được ở phiên
-bản đó.
+| File | Description |
+|---|---|
+| `model_scores.csv` | Model performance metrics |
+| `dm_results.csv` | Diebold–Mariano test results and Holm adjustment |
+| `test_predictions.csv` | Predictions and realized values on the Test period |
+| `var_backtest.csv` | Historical VaR backtesting results |
 
-## Cài đặt và chạy local trên Windows
+These files are inputs to the application's evaluation and visualization modules.
 
-Mở PowerShell tại thư mục project:
+---
 
-``` powershell
-cd C:\VNI_Risk
+## 7. Technology Stack
+
+| Technology | Usage |
+|---|---|
+| Python | Core application and analytical logic |
+| Streamlit | Web application framework |
+| NumPy | Numerical computation |
+| Pandas | Data processing |
+| SciPy | Statistical calculations |
+| Scikit-learn | Feature scaling and preprocessing |
+| Keras | Neural-network model loading and inference |
+| PyTorch | Keras backend |
+| TradingView Lightweight Charts | Interactive time-series visualization |
+| Apache ECharts | Statistical and categorical comparison charts |
+| Cloudflare Workers AI | AI Beta research assistant |
+
+---
+
+## 8. Installation and Local Setup
+
+### Requirements
+
+- Windows 10/11 64-bit.
+- Python 3.13 64-bit for the documented local setup.
+- PowerShell.
+- Internet connection for dependency installation, market-data updates, and AI Beta.
+
+### Step 1. Clone the repository
+
+```powershell
+git clone https://github.com/tuanpham2004/vni_risk.git
+cd vni_risk
 ```
 
-Tạo virtual environment (nếu chưa có):
+### Step 2. Create a virtual environment
 
-``` powershell
+```powershell
 py -3.13 -m venv .venv
 ```
 
-Cài dependencies:
+### Step 3. Install dependencies
 
-``` powershell
+```powershell
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Chạy ứng dụng:
+### Step 4. Run the application
 
-``` powershell
+```powershell
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Mở địa chỉ local mà Streamlit hiển thị, mặc định là
-`http://localhost:8501`.
+Open the local address displayed in the terminal. By default:
 
-Có thể dùng script:
+```text
+http://localhost:8501
+```
 
-``` powershell
+Alternatively, use the provided PowerShell script:
+
+```powershell
 .\run_vni_risk.ps1
 ```
 
-Script trên yêu cầu virtual environment `.venv` đã được tạo và cài
-dependencies. Nếu PowerShell không cho chạy script, dùng trực tiếp lệnh
-`python.exe -m streamlit` ở trên.
+The script requires the `.venv` environment and dependencies to be installed first.
 
-## Cấu hình AI Assistant
+---
 
-Trang `8_Assistant.py` có hai chế độ:
+## 9. AI Assistant Configuration
 
-### Offline
+The Offline assistant works without external credentials.
 
--   Chạy bằng Python và artifacts local.
--   Dùng `assistant_knowledge.py`, `assistant.py` và
-    `assistant_tools.py`.
--   Không gọi LLM bên ngoài và không cần Cloudflare token.
--   Nội dung trả lời bị giới hạn bởi kho kiến thức và các công cụ đã lập
-    trình; không phải chatbot có khả năng tự học.
+To enable AI Beta, configure the following environment variables:
 
-### AI Beta --- Cloudflare Workers AI
-
--   Python chuẩn bị context nghiên cứu và bằng chứng liên quan.
--   `assistant_cloudflare.py` gửi câu hỏi/context tới Cloudflare Worker;
-    Worker chuyển tiếp tới Cloudflare Workers AI.
--   Người dùng phải đánh dấu đồng ý gửi câu hỏi, lịch sử hội thoại và
-    context liên quan trước khi gửi yêu cầu AI Beta.
--   Cần cấu hình hai biến:
-
-``` text
+```text
 CLOUDFLARE_WORKER_URL
 CLOUDFLARE_WORKER_TOKEN
 ```
 
-Local: tạo file `.env` ở thư mục gốc (không commit file này):
+### Local configuration
 
-``` dotenv
+Create a `.env` file in the project root:
+
+```dotenv
 CLOUDFLARE_WORKER_URL=https://YOUR-WORKER.workers.dev
 CLOUDFLARE_WORKER_TOKEN=YOUR_SECRET_TOKEN
 ```
 
-Cloud: vào Streamlit Community Cloud → app → Settings → Secrets và khai
-báo theo TOML:
+### Streamlit Cloud configuration
 
-``` toml
+Open the application settings and navigate to **Secrets**.
+
+Add the following TOML configuration:
+
+```toml
 CLOUDFLARE_WORKER_URL = "https://YOUR-WORKER.workers.dev"
 CLOUDFLARE_WORKER_TOKEN = "YOUR_SECRET_TOKEN"
 ```
 
-Thay placeholder bằng URL/token thực tế của Worker đang sử dụng. Không
-đưa token thật vào README, source code, ảnh chụp công khai hoặc GitHub.
-Không gửi token trong issue/log công khai.
+Replace the placeholders with the actual Worker URL and token.
 
-## Triển khai Streamlit Community Cloud
+**Security requirements:**
+- Never commit `.env` or `secrets.toml`.
+- Never expose the Cloudflare token in source code or public logs.
+- Do not publish real credentials in screenshots or documentation.
 
-Repository GitHub hiện dùng branch `main`, entry point `app.py`.
+---
 
-1.  Đẩy project lên GitHub.
-2.  Đăng nhập [Streamlit Community Cloud](https://share.streamlit.io/)
-    bằng GitHub.
-3.  Chọn **Create app**.
-4.  Chọn repository `tuanpham2004/vni_risk`, branch `main`, main file
-    path `app.py`.
-5.  Trong Advanced settings, chọn Python 3.12 như cấu hình deploy hiện
-    tại.
-6.  Thêm hai biến Cloudflare vào mục Secrets theo TOML ở phần [Cấu hình
-    AI Assistant](#cấu-hình-ai-assistant).
-7.  Nhấn Deploy và theo dõi App logs nếu quá trình build/startup thất
-    bại.
+## 10. Market Data Updates
 
-Ứng dụng hiện được cấu hình với địa chỉ:
+VN-Risk AI retrieves additional VN-Index sessions through the public VNDirect DChart endpoint.
 
-`https://tuanpham2004vnindex.streamlit.app`
+```text
+https://dchart-api.vndirect.com.vn/dchart/history
+```
 
-Nếu đổi App URL trên Streamlit Cloud, cập nhật lại địa chỉ này trong tài
-liệu.
+The endpoint is public and unofficial; its availability and response format may change.
 
-Khi có commit mới trên branch `main`, Streamlit Community Cloud sẽ phát
-hiện thay đổi và triển khai lại ứng dụng. Thay đổi Secrets được quản lý
-trong Settings → Secrets, không commit vào Git.
+### Update workflow
 
-## Cập nhật dữ liệu VN-Index
+The update process:
 
-Ứng dụng giữ hai nguồn dữ liệu local:
+1. Retrieves daily VNINDEX market data.
+2. Excludes the current trading session before 15:30 Vietnam time.
+3. Checks overlapping closing prices against existing history.
+4. Normalizes OHLCV fields to the project's data convention.
+5. Appends only new sessions to `vnindex_updates.csv`.
+6. Optionally performs a forecast sanity check before saving.
 
--   `data/market_data.csv`: dữ liệu nghiên cứu gốc.
--   `data/updates/vnindex_updates.csv`: các phiên mới được nối thêm.
+The original `market_data.csv` is not overwritten.
 
-Chức năng cập nhật dùng endpoint VNDirect DChart công khai:
+### Update from the application
 
-`https://dchart-api.vndirect.com.vn/dchart/history`
+Use the **Cập nhật giá VN-Index** button in the sidebar.
 
-Đây là endpoint công khai không chính thức; tính sẵn sàng/định dạng phản
-hồi có thể thay đổi. Code hiện tại: - Yêu cầu dữ liệu daily của mã
-`VNINDEX`. - Loại bỏ bar của ngày hiện tại trước 15:30 giờ Việt Nam. -
-Đối chiếu giá Close của các ngày overlap với lịch sử hiện có. - Chuẩn
-hóa OHLCV theo quy ước của project. - Chỉ ghi các phiên mới vào
-`vnindex_updates.csv`; không ghi đè `market_data.csv`. - Có thể chạy
-forecast sanity check trước khi lưu khi được gọi từ luồng ứng dụng.
+### Update from PowerShell
 
-### Cập nhật từ giao diện
-
-Mở sidebar và chọn nút **Cập nhật giá VN-Index** (nếu chức năng này được
-bật trong phiên chạy).
-
-### Cập nhật từ PowerShell
-
-``` powershell
+```powershell
 .\.venv\Scripts\python.exe scripts\update_prices.py
 ```
 
-Không dùng tùy chọn bỏ qua forecast check trong vận hành bình thường nếu
-không hiểu rõ tác động.
+### Scheduled update on Windows
 
-### Lên lịch trên Windows
+Register the scheduled task:
 
-Đăng ký tác vụ:
-
-``` powershell
+```powershell
 .\scripts\register_task.ps1
 ```
 
-Gỡ tác vụ:
+Remove the task:
 
-``` powershell
+```powershell
 .\scripts\remove_task.ps1
 ```
 
-Tác vụ Windows chỉ chạy khi máy Windows và Task Scheduler đáp ứng điều
-kiện chạy; nó không phải lịch chạy trên Streamlit Community Cloud. Muốn
-cập nhật tự động khi deploy cloud cần thiết kế một scheduler/cloud job
-riêng.
+Windows Task Scheduler requires the configured computer and task environment to be available. It does not automatically schedule updates on Streamlit Community Cloud.
 
-## Kiểm thử
+---
 
-Cài dependencies trước, sau đó tại thư mục gốc chạy:
+## 11. Testing
 
-``` powershell
+Run the full test suite from the project root:
+
+```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Chạy riêng một nhóm test:
+Run a specific test module:
 
-``` powershell
+```powershell
 .\.venv\Scripts\python.exe -m pytest tests\test_chart_history.py -q
 ```
 
-Test giúp phát hiện hồi quy khi sửa logic, giao diện hoặc artifacts. Nên
-chạy test local trước khi push lên GitHub.
+Testing is recommended after changes to:
+- Data processing and market updates.
+- Forecasting and model inference.
+- VaR calculations.
+- Chart rendering.
+- Assistant functionality.
 
-## Quy trình cập nhật website
+Always run the tests locally before pushing changes to the deployment branch.
 
-Sau khi chỉnh sửa code tại local:
+---
 
-``` powershell
-cd C:\VNI_Risk
-.\.venv\Scripts\python.exe -m pytest -q
+## 12. Deployment — Streamlit Community Cloud
+
+The application is deployed using GitHub as the source repository.
+
+### Deployment configuration
+
+| Setting | Value |
+|---|---|
+| Repository | `tuanpham2004/vni_risk` |
+| Branch | `main` |
+| Main file path | `app.py` |
+| Framework | Streamlit |
+| Secrets | Configured in Streamlit Cloud |
+
+### Initial deployment
+
+1. Open [Streamlit Community Cloud](https://share.streamlit.io/).
+2. Sign in using GitHub.
+3. Create a new application.
+4. Select the `tuanpham2004/vni_risk` repository.
+5. Select branch `main`.
+6. Set the main file path to `app.py`.
+7. Configure the required Cloudflare secrets if AI Beta is enabled.
+8. Deploy the application.
+
+Use the Python version configured for the current Cloud deployment and verify dependency compatibility before changing it.
+
+### Updating the live application
+
+After modifying the local project:
+
+```powershell
 git status
 git add .
 git commit -m "Describe your changes"
 git push origin main
 ```
 
--   Chạy test và kiểm tra `git status` trước khi commit.
--   Đọc danh sách file được stage; không commit `.env`, token, `.venv`
-    hoặc file secrets.
--   Push lên `main` sẽ kích hoạt Streamlit Cloud deploy lại.
--   Nếu thay đổi dependencies, cập nhật `requirements.txt`; Cloud sẽ cài
-    lại môi trường.
--   Nếu thay đổi cấu hình Cloudflare, sửa Secrets trong Streamlit Cloud
-    thay vì sửa token trong source.
+Streamlit Community Cloud detects new commits on the connected branch and automatically starts a new deployment.
 
-## Lưu ý bảo mật và giới hạn
+Check deployment logs if the application fails to rebuild or start.
 
--   Không commit `.env`, `.streamlit/secrets.toml`, token hoặc thông tin
-    xác thực.
--   `.gitignore` đã được dùng để loại trừ môi trường ảo, cache và
-    secrets; tuy nhiên nếu một secret từng được commit trước đó, cần xóa
-    khỏi Git history và rotate token, không chỉ thêm vào `.gitignore`.
--   Không đưa thông tin tài khoản/portfolio nhạy cảm vào AI Beta nếu
-    không muốn gửi context đó tới dịch vụ bên ngoài.
--   AI Beta gửi câu hỏi, lịch sử hội thoại và context nghiên cứu liên
-    quan tới Cloudflare Workers AI sau khi người dùng đồng ý.
--   Dữ liệu VNDirect có thể thay đổi hoặc endpoint có thể ngừng hoạt
-    động; cần kiểm tra dữ liệu mới trước khi sử dụng trong phân tích.
--   Forecast và VaR phụ thuộc dữ liệu, artifacts, giả định phân phối và
-    cấu hình mô hình đã lưu. Không diễn giải VaR là mức lỗ tối đa được
-    bảo đảm.
--   Ứng dụng không phải hệ thống giao dịch, không tự đặt lệnh và không
-    đưa ra khuyến nghị mua/bán.
--   File `.keras`, `.pkl`, CSV và JSON trong `models/`, `data/`,
-    `results/` là artifacts đầu vào quan trọng; không xóa nếu chưa xác
-    nhận mọi nơi sử dụng đã được thay thế.
+---
 
-## License và acknowledgements
+## 13. Security, Assumptions, and Limitations
 
-Các thư viện JavaScript được đóng gói trong `assets/` có file giấy phép
-tương ứng trong `assets/licenses/`. Khi phân phối project, giữ lại các
-file license này và tuân thủ điều khoản của từng thư viện.
+- The application uses saved model artifacts and does not retrain models during normal operation.
+- Forecast quality depends on input data, saved parameters, feature definitions, and model assumptions.
+- VaR is a statistical risk estimate, not a guaranteed maximum loss.
+- The market-data update endpoint is unofficial and may change.
+- AI Beta sends user questions, relevant conversation history, and research context to Cloudflare after explicit consent.
+- Offline Assistant answers are limited to the curated knowledge and implemented Python tools.
+- The application does not execute trades or provide personalized investment advice.
+- Preserve all required model artifacts, datasets, and evaluation files used by the application.
+- Keep third-party license files in `assets/licenses/` when distributing the project.
 
-------------------------------------------------------------------------
+---
 
-**Repository:**
-[tuanpham2004/vni_risk](https://github.com/tuanpham2004/vni_risk)\
-**Live app:**
-[tuanpham2004vnindex.streamlit.app](https://tuanpham2004vnindex.streamlit.app)
+## 14. Future Improvements
+
+Potential areas for further development include:
+
+- More robust data-source validation and update monitoring.
+- Expanded volatility forecasting and risk evaluation.
+- Additional statistical diagnostics and model comparison tools.
+- Improved automated regression testing.
+- More detailed deployment monitoring and error reporting.
+- Expanded research knowledge and assistant capabilities.
+
+---
+
+## 15. Repository
+
+**GitHub:** [https://github.com/tuanpham2004/vni_risk](https://github.com/tuanpham2004/vni_risk)
+
+**Live application:** [VN-Risk AI](https://tuanpham2004vnindex-risk.streamlit.app/)
+
+---
+
+*VN-Risk AI — VN-Index Volatility Forecasting & Risk Analytics.*
