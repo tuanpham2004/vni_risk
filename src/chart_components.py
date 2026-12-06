@@ -126,37 +126,29 @@ def model_series_from_frame(frame, model: str, *, selected: bool = True) -> dict
     spec["visible"] = selected
     return spec
 
-
-# def _chart_panel_html(index: int, chart: dict[str, Any]) -> str:
-#     title = escape(str(chart.get("title", "")))
-#     caption = escape(str(chart.get("caption", "")))
-#     height = int(chart.get("height", 320))
-#     if chart.get("bare"):
-#         return f'<div id="tv-chart-{index}" class="tv-mount tv-bare" style="height:{height}px"></div>'
-#     return (
-#         '<section class="tv-panel">'
-#         f'<div class="tv-panel-head"><h3>{title}</h3>'
-#         + (f'<p>{caption}</p>' if caption else "")
-#         + "</div>"
-#         f'<div id="tv-chart-{index}" class="tv-mount" style="height:{height}px"></div>'
-#         "</section>"
-#     )
-
 def _chart_panel_html(index: int, chart: dict[str, Any]) -> str:
     title = escape(str(chart.get("title", "")))
     caption = escape(str(chart.get("caption", "")))
     height = int(chart.get("height", 320))
 
-    # Toolbar cao khoảng 32px.
-    # Bare panel có thêm padding và border tổng cộng khoảng 20px.
+    options = dict(chart.get("options", {}))
+    series_count = len(chart.get("series") or [])
+    legend_enabled = options.get("legend", True) is not False
+    outside_legend = legend_enabled and series_count > 3
+
+    # Toolbar: 32px
+    # Legend bên ngoài: dành thêm không gian khi có nhiều đường dữ liệu
+    legend_height = 48 if outside_legend else 0
+
     if chart.get("bare"):
-        mount_height = height + 52
+        mount_height = height + 52 + legend_height
         return (
             f'<div id="tv-chart-{index}" class="tv-mount tv-bare" '
             f'style="height:{mount_height}px"></div>'
         )
 
-    mount_height = height + 32
+    mount_height = height + 32 + legend_height
+
     return (
         '<section class="tv-panel">'
         f'<div class="tv-panel-head"><h3>{title}</h3>'
@@ -166,7 +158,6 @@ def _chart_panel_html(index: int, chart: dict[str, Any]) -> str:
         f'style="height:{mount_height}px"></div>'
         "</section>"
     )
-
 
 def build_tv_document(charts: list[dict[str, Any]], rows: list[list[int]] | None = None) -> str:
     """Build one iframe document for one/many synchronized time-series charts."""
