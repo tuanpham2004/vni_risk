@@ -127,18 +127,43 @@ def model_series_from_frame(frame, model: str, *, selected: bool = True) -> dict
     return spec
 
 
+# def _chart_panel_html(index: int, chart: dict[str, Any]) -> str:
+#     title = escape(str(chart.get("title", "")))
+#     caption = escape(str(chart.get("caption", "")))
+#     height = int(chart.get("height", 320))
+#     if chart.get("bare"):
+#         return f'<div id="tv-chart-{index}" class="tv-mount tv-bare" style="height:{height}px"></div>'
+#     return (
+#         '<section class="tv-panel">'
+#         f'<div class="tv-panel-head"><h3>{title}</h3>'
+#         + (f'<p>{caption}</p>' if caption else "")
+#         + "</div>"
+#         f'<div id="tv-chart-{index}" class="tv-mount" style="height:{height}px"></div>'
+#         "</section>"
+#     )
+
 def _chart_panel_html(index: int, chart: dict[str, Any]) -> str:
     title = escape(str(chart.get("title", "")))
     caption = escape(str(chart.get("caption", "")))
     height = int(chart.get("height", 320))
+
+    # Toolbar cao khoảng 32px.
+    # Bare panel có thêm padding và border tổng cộng khoảng 20px.
     if chart.get("bare"):
-        return f'<div id="tv-chart-{index}" class="tv-mount tv-bare" style="height:{height}px"></div>'
+        mount_height = height + 52
+        return (
+            f'<div id="tv-chart-{index}" class="tv-mount tv-bare" '
+            f'style="height:{mount_height}px"></div>'
+        )
+
+    mount_height = height + 32
     return (
         '<section class="tv-panel">'
         f'<div class="tv-panel-head"><h3>{title}</h3>'
         + (f'<p>{caption}</p>' if caption else "")
         + "</div>"
-        f'<div id="tv-chart-{index}" class="tv-mount" style="height:{height}px"></div>'
+        f'<div id="tv-chart-{index}" class="tv-mount" '
+        f'style="height:{mount_height}px"></div>'
         "</section>"
     )
 
@@ -236,7 +261,7 @@ def recommended_tv_iframe_height(
     charts: list[dict[str, Any]],
     rows: list[list[int]] | None = None,
     *,
-    safety_px: int = 20,
+    safety_px: int = 70,
 ) -> int:
     """Estimate the full iframe height so the time axis is never clipped.
 
